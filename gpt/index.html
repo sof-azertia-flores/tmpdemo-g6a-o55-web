@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b162c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>绯弦回响 · Chroma Echo</title>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+<style>
+:root { --safe-left:env(safe-area-inset-left,0px); --safe-right:env(safe-area-inset-right,0px); --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px); }
+* { box-sizing:border-box; }
+html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#071022; color:#f9fcff; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif; touch-action:none; overscroll-behavior:none; user-select:none; -webkit-user-select:none; }
+canvas { display:block; outline:none; width:100%; height:100%; touch-action:none; }
+#status, #turn { position:fixed; inset:0; display:grid; align-content:center; justify-items:center; background: radial-gradient(ellipse at 48% 48%,#253665,#111e3d 48%,#071022); }
+#status::before, #turn::before { content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-21deg); height:72vmin; width:72vmin; border-radius:50%; border:1px solid #7390c02b; box-shadow:0 0 0 1.5vmin #6379aa0b,0 0 0 12vmin #668fff08; pointer-events:none; }
+#status::after { content:""; position:absolute; top:47%; width:80%; height:1px; background:linear-gradient(to right,transparent,#ffd47133,transparent); transform:rotate(-23deg); }
+img { width:clamp(64px,14vmin,156px); z-index:1; filter:drop-shadow(0 8px 22px #09122377); }
+h1 { font-weight:800; transform:skewX(-9deg); font-size:clamp(31px,6vmin,62px); margin:2vmin 0 0; letter-spacing:.05em; }
+b { margin:1vmin 0 7vmin; font-size:clamp(10px,1.68vmin,18px); color:#ffdc80; letter-spacing:.34em; }
+meter { display:none; }
+.track { width:min(410px,68vw); height:5px; background:#6f83b04d; transform:skewX(-25deg); }
+#bar { background:linear-gradient(90deg,#ff9a5d,#ffdf7d); box-shadow:0 0 15px #fba16e8c; height:100%; width:1%; transition:width .18s ease-out; }
+#message { margin:18px 0 0; font-size:clamp(13px,1.91vmin,19px); color:#d5e2ff; text-align:center; max-width:87vw; }
+#turn { display:none; z-index:2; }
+#turn strong { font-size:23px; margin-top:24px; }
+#turn span { margin-top:12px; font-size:15px; color:#afc3df; }
+button { margin-top:28px; padding:12px 30px; border:none; background:#ffd573; color:#131936; font:inherit; cursor:pointer; }
+@media (orientation:portrait) and (pointer:coarse) { #turn { display:grid; } }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0" aria-label="绯弦回响"></canvas>
+<div id="status">
+<img src="index.icon.png" alt="">
+<h1>绯弦回响</h1>
+<b>CHROMA ECHO</b>
+<div class="track"><div id="bar"></div></div>
+<div id="message" role="status">正在载入角色与场景…</div>
+<button id="retry" hidden>重新载入</button>
+</div>
+<div id="turn"><img src="index.icon.png" alt=""><strong>请将设备转为横屏</strong><span>左手移动，右手控制视角与技能</span></div>
+<script src="index.js"></script>
+<script>
+const message = document.querySelector("#message");
+const canvas = document.querySelector("canvas");
+window.chromaInsets = () => {
+    const style = getComputedStyle(document.documentElement);
+    return JSON.stringify(["left","top","right","bottom"].map((side,index) =>
+        (parseFloat(style.getPropertyValue("--safe-"+side)) || 0) / Math.max(1,index%2 ? innerHeight : innerWidth)
+    ));
+};
+const retry = document.querySelector("#retry");
+const bar = document.querySelector("#bar");
+function problem(text) {
+    message.textContent = text;
+    retry.hidden = false;
+    retry.onclick = () => location.reload();
+}
+canvas.addEventListener("contextmenu", event => event.preventDefault());
+if (location.protocol === "file:") {
+    problem("请用项目目录里的「启动网页版.command」打开，或通过 HTTP 服务访问。");
+} else if (typeof Engine === "undefined" || !window.WebAssembly || !window.WebGL2RenderingContext) {
+    problem("无法加载游戏。请使用支持 WebGL 2 和 WebAssembly 的浏览器。");
+} else {
+    const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":46666544,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+    engine.startGame({
+        canvas,
+        onProgress(current, total) {
+            if (!total) return;
+            const fraction = Math.min(100, Math.floor(current * 100 / total));
+            bar.style.width = fraction+"%";
+            message.textContent = fraction >= 100 ? "正在准备战场…" : "正在载入角色与场景   "+fraction+"%";
+        }
+    }).then(() => {
+        document.querySelector("#status").remove();
+        canvas.focus();
+    }).catch(error => {
+        console.error(error);
+        problem("启动失败，请检查网络与 WebGL 2 支持，然后重试。");
+    });
+}
+</script>
+</body>
+</html>
+
